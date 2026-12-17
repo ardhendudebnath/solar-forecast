@@ -5,9 +5,10 @@ Output columns: ``power_kw`` (AC, plant meter), ``poa`` (plane-of-array irradian
 
 Cleaning rules, applied per signal before resampling:
 
-- Timestamps are local clock time with daylight saving. They are localised to the plant's time
-  zone (the repeated autumn hour is resolved by order, the missing spring hour cannot occur) and
-  converted to UTC.
+- Timestamps (``measured_on``) are local clock time with daylight saving. They are localised to
+  the plant's time zone (the repeated autumn hour is resolved by order, the missing spring hour
+  cannot occur) and converted to UTC. Files with a ``utc_measured_on`` column (2107's 2025
+  irradiance and environment files) are already UTC.
 - Logger sentinels and physically impossible readings become missing: values outside each
   signal's valid range (e.g. 3276.7, a common 16-bit error code).
 - Small negative power (the plant drawing standby power at night) is set to zero; large negative
@@ -39,6 +40,7 @@ STANDBY_FRACTION = 0.02  # negative power down to 2% of capacity counts as night
 DEAD_POA_MAX = 50.0  # W/m²: a sensor whose daily maximum stays below this is dead that day
 OUTAGE_POA_MAX = 500.0  # W/m²: a day this sunny...
 OUTAGE_POWER_FRACTION = 0.02  # ...whose power never exceeds 2% of capacity is an outage day
+INVERTER_MIN_SHARE = 0.9  # an inverter total needs at least 90% of the inverters reporting
 
 
 @dataclass(frozen=True)
@@ -77,13 +79,49 @@ def to_utc(local: pd.Series, timezone: str) -> pd.DatetimeIndex:
     return localized.tz_convert("UTC")
 
 
-def _read_signal(path: Path, column: str, timezone: str) -> pd.Series:
-    df = pd.read_csv(path, usecols=lambda c: c == column or c == "measured_on", low_memory=False)
-    values = pd.to_numeric(df[column], errors="coerce")
-    utc = to_utc(df["measured_on"], timezone)  # by name: column order varies between files
-    s = pd.Series(values.to_numpy(), index=utc).dropna()
-    s = s[s.index.notna()]
+def resolve_column(header: list[str], column: str) -> str:
+    """The file's name for ``column``: the exact name, else the one column with the same sensor id.
+
+    PVDAQ column names end in a sensor id (``..._inv_149653``) and the same sensor is sometimes
+    spelt differently between files (2107's first electrical file has ``..._iinv_149653``).
+    """
+    if column in header:
+        return column
+    sensor = column.rsplit("_", 1)[-1]
+    matches = [c for c in header if c.rsplit("_", 1)[-1] == sensor]
+    if len(matches) != 1:
+        raise KeyError(f"column {column!r}: {len(matches)} columns with sensor id {sensor}")
+    return matches[0]
+
+
+def _read_columns(path: Path, columns: list[str], timezone: str) -> pd.DataFrame:
+    """Columns of one file, indexed by UTC timestamp, under the requested names.
+
+    Files with a ``utc_measured_on`` column are in UTC; files with ``measured_on`` in local clock
+    time (see :func:`to_utc`). The timestamp column is found by name: column order varies.
+    Rows with no valid timestamp are dropped; duplicate timestamps are kept for the caller.
+    """
+    header = list(pd.read_csv(path, nrows=0).columns)
+    names = {resolve_column(header, c): c for c in columns}
+    utc_file = "utc_measured_on" in header
+    time_col = "utc_measured_on" if utc_file else "measured_on"
+    df = pd.read_csv(path, usecols=[time_col, *names], low_memory=False)
+    if utc_file:
+        idx = pd.DatetimeIndex(pd.to_datetime(df[time_col], errors="coerce")).tz_localize("UTC")
+    else:
+        idx = to_utc(df[time_col], timezone)
+    values = df[list(names)].rename(columns=names).apply(pd.to_numeric, errors="coerce")
+    values.index = idx
+    return values[values.index.notna()]
+
+
+def _first_per_timestamp(s: pd.Series) -> pd.Series:
     return s[~s.index.duplicated(keep="first")].sort_index()
+
+
+def _read_signal(path: Path, column: str, timezone: str) -> pd.Series:
+    # Missing readings are dropped before duplicates, so a duplicate keeps its first valid value.
+    return _first_per_timestamp(_read_columns(path, [column], timezone)[column].dropna())
 
 
 def _read_files(raw_dir: Path, file: str | list[str], column: str, timezone: str) -> pd.Series:
@@ -93,8 +131,32 @@ def _read_files(raw_dir: Path, file: str | list[str], column: str, timezone: str
     where files overlap, the earlier-listed file's reading is kept.
     """
     files = [file] if isinstance(file, str) else file
-    s = pd.concat([_read_signal(raw_dir / f, column, timezone) for f in files])
-    return s[~s.index.duplicated(keep="first")].sort_index()
+    return _first_per_timestamp(
+        pd.concat([_read_signal(raw_dir / f, column, timezone) for f in files])
+    )
+
+
+def inverter_total(values: pd.DataFrame, min_share: float = INVERTER_MIN_SHARE) -> pd.Series:
+    """Plant AC power from per-inverter readings at each raw timestamp.
+
+    The sum over inverters with a value, scaled by (inverters / inverters with a value), when at
+    least ``min_share`` of them have one; otherwise missing (pre-registration v0.3, amendment 1).
+    """
+    present = values.notna().sum(axis=1)
+    n = values.shape[1]
+    total = values.sum(axis=1, min_count=1) * n / present.where(present > 0)
+    return total.where(present >= min_share * n)
+
+
+def _read_inverters(raw_dir: Path, spec: dict, timezone: str) -> pd.Series:
+    files = [spec["file"]] if isinstance(spec["file"], str) else spec["file"]
+    totals = [
+        _first_per_timestamp(
+            inverter_total(_read_columns(raw_dir / f, spec["columns"], timezone)).dropna()
+        )
+        for f in files
+    ]
+    return _first_per_timestamp(pd.concat(totals))
 
 
 def clean_power(s: pd.Series, capacity_kw: float) -> pd.Series:
@@ -107,12 +169,24 @@ def clean_range(s: pd.Series, low: float, high: float) -> pd.Series:
     return s.where((s >= low) & (s <= high))
 
 
-def load_plant(plant: Plant, raw_dir: str | Path) -> pd.DataFrame:
-    """Clean 15-minute UTC frame for one plant (see module docstring)."""
+def load_plant(
+    plant: Plant, raw_dir: str | Path, power_signal: str = "power", blank_outages: bool = True
+) -> pd.DataFrame:
+    """Clean 15-minute UTC frame for one plant (see module docstring).
+
+    ``power_signal`` names the entry of the plant's ``files`` that ``power_kw`` comes from:
+    ``"power"`` (the meter) or ``"inverters"`` (the inverter total, :func:`inverter_total`).
+    With ``blank_outages=False`` outage days keep their power (they are still listed in
+    ``attrs["outage_days"]``); the v0.3 data check needs them.
+    """
     raw_dir = Path(raw_dir) / plant.plant_id
     out = {}
     spec = plant.files
-    power = _read_files(raw_dir, spec["power"]["file"], spec["power"]["column"], plant.timezone)
+    if power_signal == "inverters":
+        power = _read_inverters(raw_dir, spec["inverters"], plant.timezone)
+    else:
+        sig = spec[power_signal]
+        power = _read_files(raw_dir, sig["file"], sig["column"], plant.timezone)
     out["power_kw"] = clean_power(power, plant.capacity_kw_dc)
     columns = spec["poa"].get("columns") or [spec["poa"]["column"]]
     sensors = [
@@ -136,8 +210,9 @@ def load_plant(plant: Plant, raw_dir: str | Path) -> pd.DataFrame:
     ).asfreq(FREQ)
     frame.index.name = "timestamp_utc"
     outages = outage_days(frame, plant)
-    local_day = frame.index.tz_convert(plant.timezone).normalize()
-    frame.loc[local_day.isin(outages), "power_kw"] = float("nan")
+    if blank_outages:
+        local_day = frame.index.tz_convert(plant.timezone).normalize()
+        frame.loc[local_day.isin(outages), "power_kw"] = float("nan")
     # Recorded here because they can no longer be detected once their power is blanked.
     frame.attrs["outage_days"] = outages
     return frame

@@ -6,8 +6,10 @@ from solarcast.data import (
     Plant,
     clean_power,
     drop_dead_days,
+    inverter_total,
     load_plant,
     outage_days,
+    resolve_column,
     to_utc,
 )
 
@@ -144,3 +146,69 @@ def test_a_signal_can_span_several_files(raw_dir):
         plant(power={"file": ["power_b.csv", "power_a.csv"], "column": "p"}, **spec), raw_dir
     )
     pd.testing.assert_frame_equal(one, two)  # listed in any order, read as one signal
+
+
+def test_utc_files_are_not_shifted_again(raw_dir):
+    # The same readings as power.csv, stamped in UTC (Denver summer is UTC-6).
+    local = pd.read_csv(raw_dir / "1" / "power.csv")
+    utc = pd.to_datetime(local["measured_on"]) + pd.Timedelta(hours=6)
+    pd.DataFrame({"utc_measured_on": utc.dt.strftime("%Y-%m-%d %H:%M:%S"), "p": local["p"]}).to_csv(
+        raw_dir / "1" / "power_utc.csv", index=False
+    )
+    spec = dict(
+        poa={"file": "poa.csv", "columns": ["a"]},
+        ambient={"file": "amb.csv", "column": "t", "unit": "degF"},
+    )
+    a = load_plant(plant(power={"file": "power.csv", "column": "p"}, **spec), raw_dir)
+    b = load_plant(plant(power={"file": "power_utc.csv", "column": "p"}, **spec), raw_dir)
+    pd.testing.assert_series_equal(a["power_kw"], b["power_kw"])
+
+
+def test_columns_are_matched_by_sensor_id_when_spelt_differently():
+    header = ["measured_on", "inv_15_ac_power_iinv_149653", "inv_16_ac_power_inv_149658"]
+    assert resolve_column(header, "inv_15_ac_power_inv_149653") == "inv_15_ac_power_iinv_149653"
+    assert resolve_column(header, "inv_16_ac_power_inv_149658") == "inv_16_ac_power_inv_149658"
+    with pytest.raises(KeyError):
+        resolve_column(header, "inv_17_ac_power_inv_149663")
+
+
+def test_inverter_total_scales_up_a_missing_inverter_only_above_the_share():
+    values = pd.DataFrame(
+        {f"i{k}": [10.0, 10.0, 10.0] for k in range(10)}, index=pd.RangeIndex(3), dtype=float
+    )
+    values.iloc[1, 0] = np.nan  # 9 of 10 report: scaled to 10 inverters
+    values.iloc[2, :2] = np.nan  # 8 of 10 report: below 90%, missing
+    out = inverter_total(values)
+    assert out.iloc[0] == pytest.approx(100.0)
+    assert out.iloc[1] == pytest.approx(100.0)
+    assert np.isnan(out.iloc[2])
+
+
+def test_load_plant_can_use_the_inverter_total(raw_dir):
+    power = pd.read_csv(raw_dir / "1" / "power.csv")
+    pd.DataFrame(
+        {"measured_on": power["measured_on"], "x_1": power["p"] / 2, "y_2": power["p"] / 2}
+    ).to_csv(raw_dir / "1" / "inv.csv", index=False)
+    spec = dict(
+        power={"file": "power.csv", "column": "p"},
+        inverters={"file": "inv.csv", "columns": ["x_1", "y_2"]},
+        poa={"file": "poa.csv", "columns": ["a"]},
+        ambient={"file": "amb.csv", "column": "t", "unit": "degF"},
+    )
+    meter = load_plant(plant(**spec), raw_dir)
+    inv = load_plant(plant(**spec), raw_dir, power_signal="inverters")
+    pd.testing.assert_series_equal(meter["power_kw"], inv["power_kw"])
+
+
+def test_outage_days_can_be_kept_for_the_data_check(raw_dir):
+    power = pd.read_csv(raw_dir / "1" / "power.csv")
+    power.loc[power["measured_on"].str.startswith("2021-06-02"), "p"] = 0.0
+    power.to_csv(raw_dir / "1" / "power.csv", index=False)
+    p = plant(
+        power={"file": "power.csv", "column": "p"},
+        poa={"file": "poa.csv", "columns": ["a"]},
+        ambient={"file": "amb.csv", "column": "t", "unit": "degF"},
+    )
+    kept = load_plant(p, raw_dir, blank_outages=False)
+    assert len(kept.attrs["outage_days"]) == 1
+    assert kept["power_kw"].notna().all() and kept["power_kw"]["2021-06-02 12:00":].max() == 0.0

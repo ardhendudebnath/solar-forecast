@@ -1,0 +1,101 @@
+# Plants from the DOE 2023 Solar Data Prize (OEDI PVDAQ, s3://oedi-data-lake/pvdaq/2023-solar-data-prize/).
+# Raw files are downloaded to data/raw/<id>/ (see data/README.md); nothing raw is committed.
+# A signal's `file` may list several files (later years were published separately); they are
+# read in order and concatenated.
+#
+# Timestamps in the raw files are local clock time *including* daylight saving (checked against
+# sunrise/sunset in June and December), so each plant names its IANA time zone. Files with a
+# `utc_measured_on` column (2107's 2025 irradiance and environment files) are UTC.
+#
+# v0.3 configuration (reports/preregistration_v0.3.md): v0.2's plus the files published since
+# (2107 to 2025-12-31) and each plant's inverters, the independent signal for the data check and
+# the pre-registered fallback. v0.1 and v0.2 read configs/plants.yaml, unchanged.
+
+plants:
+  "2107":
+    name: Farm Solar Array
+    location: Arbuckle, CA
+    timezone: America/Los_Angeles
+    latitude: 38.996306
+    longitude: -122.134111
+    elevation_m: 10.0
+    capacity_kw_dc: 893.0
+    tracking: false
+    tilt: 25.0
+    azimuth: 180.0
+    files:
+      power:
+        file: [2107_meter_15m_data.csv, 2107_meter_15m_data_2024.csv, 2107_meter_15m_data_2025.csv]
+        column: meter_revenue_grade_ac_output_meter_149578
+      inverters:
+        # 24 identical inverters; the first file spells inverter 15's column `..._iinv_149653`,
+        # so columns are matched by sensor id. No data 2023-11-08 to 2023-12-31.
+        file: [2107_electrical_data.csv, 2107_electrical_data_2024.csv, 2107_electrical_data_2025.csv]
+        columns:
+          - inv_01_ac_power_inv_149583
+          - inv_02_ac_power_inv_149588
+          - inv_03_ac_power_inv_149593
+          - inv_04_ac_power_inv_149598
+          - inv_05_ac_power_inv_149603
+          - inv_06_ac_power_inv_149608
+          - inv_07_ac_power_inv_149613
+          - inv_08_ac_power_inv_149618
+          - inv_09_ac_power_inv_149623
+          - inv_10_ac_power_inv_149628
+          - inv_11_ac_power_inv_149633
+          - inv_12_ac_power_inv_149638
+          - inv_13_ac_power_inv_149643
+          - inv_14_ac_power_inv_149648
+          - inv_15_ac_power_inv_149653
+          - inv_16_ac_power_inv_149658
+          - inv_17_ac_power_inv_149663
+          - inv_18_ac_power_inv_149668
+          - inv_19_ac_power_inv_149673
+          - inv_20_ac_power_inv_149678
+          - inv_21_ac_power_inv_149683
+          - inv_22_ac_power_inv_149688
+          - inv_23_ac_power_inv_149693
+          - inv_24_ac_power_inv_149698
+      poa:
+        file: [2107_irradiance_data.csv, 2107_irradiance_data_2024.csv, 2107_irradiance_15m_data_2025.csv]
+        column: poa_irradiance_o_149574
+      ambient:
+        # From 2024-11-02 to 2024-11-30 the 2024 and 2025 files disagree; the earlier file is kept.
+        file: [2107_environment_data.csv, 2107_environment_data_2024.csv, 2107_environment_15m_data_2025.csv]
+        column: ambient_temperature_o_149575
+        unit: degF
+
+  "9068":
+    name: SR_CO
+    location: Kersey, CO
+    timezone: America/Denver
+    latitude: 40.3864
+    longitude: -104.5512
+    elevation_m: 1407.0
+    capacity_kw_dc: 4738.0
+    tracking: true
+    tilt: 0.0
+    azimuth: 180.0
+    files:
+      power:
+        # The meter column moved to a separate file in the 2024 release (same sensor id).
+        file: [9068_ac_power_data.csv, 9068_meter_data_20240101_20250430.csv]
+        column: meter_ac_power_(kw)_meter_150150
+      inverters:
+        file: [9068_ac_power_data.csv, 9068_ac_power_data_20240101_20250430.csv]
+        columns:
+          - inverter_1_ac_power_(kw)_inv_150143
+          - inverter_2_ac_power_(kw)_inv_150144
+      poa:
+        file: [9068_irradiance_data.csv, 9068_irradiance_data_20240101_20250430.csv]
+        # Two pyranometers: pad 1 is dead in 2019-2022, pad 2 in 2022; poa is the mean of the live ones.
+        columns:
+          - pyranometer_(class_a)_pad_1_poa_irradiance_(w/m2)_o_149723
+          - pyranometer_(class_a)_pad_2_poa_irradiance_(w/m2)_o_149725
+      ambient:
+        file: [9068_environment_data.csv, 9068_environment_data_20240101_20250430.csv]
+        column: weather_station_ambient_temperature_(c)_o_149727
+        unit: degC
+
+# Plant 2105 (Maui Ocean Center) is excluded: its published meter file is a byte-for-byte copy of
+# its wind-speed file (171,648 of 171,648 values identical; see data/README.md).
