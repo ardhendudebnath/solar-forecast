@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SPLITS = {"train": (None, 2023), "validation": (2024, 2024), "test": (2025, 2025)}
 # From the data check: plant -> (power signal, last test month). 2107 is excluded.
 PLANTS = {"9068": ("inverters", 4)}
+SIGNAL_NAMES = {"power": "meter", "inverters": "inverter total"}
 
 
 def main() -> None:
@@ -66,8 +67,8 @@ def main() -> None:
     text = text.replace("### Verdicts (1 hour)", "### Verdicts (1 hour, one plant: 9068)")
     for pid, b in bounds.items():
         text += (
-            f"\n\nPlant {pid}: power is the {b['signal']} total; validity bound {b['bound_kw']} kW "
-            f"blanked {b['blanked']} 15-minute values."
+            f"\n\nPlant {pid}: power is the {SIGNAL_NAMES[b['signal']]}; "
+            f"validity bound {b['bound_kw']} kW blanked {b['blanked']} 15-minute values."
         )
     print(text)
 
