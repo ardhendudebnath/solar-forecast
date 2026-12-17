@@ -37,6 +37,29 @@ data, only code that downloads and reads it.
 - **Meter and irradiance align at zero lag** on plant 2107 (correlation 0.976, against 0.974
   and 0.954 at ±1 interval), so no interval-label shift is applied.
 
+## The 2024 files (v0.2): structural check only
+
+Published after v0.1 (2107 in June 2025, 9068 in June 2025). Checked before the v0.2
+pre-registration for structure only; no forecast was made and no score computed.
+
+- **Same sensors:** every column used has the same name and sensor id as in the earlier files.
+  Plant 9068's meter power (`meter_ac_power_(kw)_meter_150150`) moved from the `ac_power` file
+  to `9068_meter_data_20240101_20250430.csv`.
+- **Same timestamps:** local clock time with daylight saving. The spring gap falls at 02:00 on
+  2024-03-10 (2107) and 2025-03-09 (9068); 2024-11-03 has exactly one day's rows, so the repeated
+  autumn hour is absent, as in the earlier files. No duplicated timestamps, all files sorted.
+- **Coverage:** 2107 meter data runs to 2024-11-30 but its irradiance ends 2024-11-01, so the
+  v0.2 test period is January–October 2024. Plant 9068 runs to 2025-04-30 (2025 is not used) and
+  has gaps: no meter data from 2024-02-29 to 2024-04-08 (39 days), and about 20 shorter gaps of
+  up to 2.5 days. Intervals without measured power are excluded from scoring and counted.
+- Between the old files (ending November 2023) and the 2024 files there is no data.
+
+**Found after the v0.2 test (a value problem the structural check could not see):** plant
+9068's 2024 meter series disagrees with the plant's own inverters. From January to July 2024 its
+daily peak is 0.52 times the inverter total (0.95–1.01 in 2017–2023); from August to October it is
+near zero on most days, with spikes up to 16,595 kW on 23 days. The inverters report normal output
+throughout. Details and the effect on the result are in `reports/results_v0.2.md`.
+
 ## Download
 
 ```bash
@@ -45,4 +68,14 @@ for f in 2107_meter_15m_data 2107_irradiance_data 2107_environment_data; do
   curl -o data/raw/2107/$f.csv --create-dirs $B/2107_OEDI/data/$f.csv; done
 for f in 9068_ac_power_data 9068_irradiance_data 9068_environment_data; do
   curl -o data/raw/9068/$f.csv --create-dirs $B/9068_OEDI/data/$f.csv; done
+```
+
+For v0.2 (2024 test year), also:
+
+```bash
+for f in 2107_meter_15m_data_2024 2107_irradiance_data_2024 2107_environment_data_2024; do
+  curl -o data/raw/2107/$f.csv --create-dirs $B/2107_OEDI/data/$f.csv; done
+for f in 9068_meter_data 9068_irradiance_data 9068_environment_data 9068_ac_power_data; do
+  curl -o data/raw/9068/${f}_20240101_20250430.csv --create-dirs \
+    $B/9068_OEDI/data/${f}_20240101_20250430.csv; done
 ```
