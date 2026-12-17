@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 
 from solarcast.datacheck import (
+    apply_bound,
     check_fallback,
     check_meter,
     decide,
@@ -100,3 +101,14 @@ def test_series_carrying_the_loaders_attrs_are_accepted():
     meter.attrs["outage_days"] = pd.DatetimeIndex(["2024-01-02"])
     inv.attrs["outage_days"] = pd.DatetimeIndex([])
     assert check_meter(meter, inv, TZ, CAP, judged_months("2025-04"))["passes"]
+
+
+def test_apply_bound_blanks_only_values_above_the_training_bound():
+    power = _series("2023-06-01", "2023-06-08", 500.0)
+    power[pd.Timestamp("2023-06-03 12:00", tz=TZ).tz_convert("UTC")] = 2000.0
+    frame = pd.DataFrame({"power_kw": power})
+    frame.attrs["outage_days"] = pd.DatetimeIndex([])
+    out, bound, n = apply_bound(frame, TZ)
+    assert n == 1 and out["power_kw"].max() <= bound
+    assert out["power_kw"].notna().sum() == frame["power_kw"].notna().sum() - 1
+    assert "outage_days" in out.attrs

@@ -50,6 +50,19 @@ def validity_bound(
     return float(BOUND_FACTOR * train.quantile(BOUND_QUANTILE))
 
 
+def apply_bound(frame: pd.DataFrame, timezone: str) -> tuple[pd.DataFrame, float, int]:
+    """Blank 15-minute power above the validity bound (v0.3's replacement for 1.5 x capacity).
+
+    Returns the frame (attrs kept), the bound in kW and how many values it blanked.
+    """
+    bound = validity_bound(frame["power_kw"], timezone)
+    over = frame["power_kw"] > bound
+    out = frame.copy()
+    out.loc[over, "power_kw"] = float("nan")
+    out.attrs = dict(frame.attrs)
+    return out, bound, int(over.sum())
+
+
 def daily_max(power: pd.Series, timezone: str) -> pd.Series:
     out = power.groupby(local_dates(power.index, timezone)).max()
     out.attrs = {}  # the loader's outage-day list differs per signal; it is not needed here
