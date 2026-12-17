@@ -128,3 +128,18 @@ files alone; the meter was not compared with them. The definitions used are:
   15-minute values does.
 - **Daytime intervals** for the fallback's coverage test are those with apparent solar zenith
   below 85°, the daytime definition scored in v0.1 and v0.2.
+
+**2026-12-17, after the data check and before any v0.3 model code or forecast: judging the
+criteria with one plant.** The data check ([`datacheck_v0.3.md`](datacheck_v0.3.md)) excluded
+plant 2107 by the rule above: its meter fails in May–August 2025 and its inverter total fails the
+coverage rule in September 2025. The criteria were worded "on both plants", which an excluded
+plant makes impossible as written. Decided before any forecast exists:
+
+- P1, P2, S1 and S2 are each judged on plant 9068 alone, using its inverter total for every split,
+  and each verdict is labelled **one plant**. A one-plant verdict is not comparable with v0.2's
+  two-plant verdicts and says nothing about plant 2107.
+- Plant 2107 is not forecast in v0.3, on validation or test data; its 2025 data are reported only
+  in the data check.
+- Nothing else changes: models, baselines, horizons, metrics, intervals and thresholds are as above.
+  The validity bound (1.1 times the training 99.9th percentile of the inverter total) is applied
+  to the 15-minute values used for forecasting, after outage days are blanked as in v0.2.
