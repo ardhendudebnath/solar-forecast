@@ -109,4 +109,22 @@ which signal each plant used and why.
 
 ## Amendments
 
-None yet.
+**2026-12-17, before the data check was run and before any v0.3 model code (definitions made
+precise while writing the check).** Writing the loader showed that, in 2025, plant 2107 has at
+least one of its 24 inverters missing in 38% of midday 5-minute rows (one inverter missing on
+most rows from August 2025; all present on 99% of rows before). Requiring every inverter would
+leave August–December 2025 with too few comparable days to judge. This was seen in the inverter
+files alone; the meter was not compared with them. The definitions used are:
+
+- **Inverter total:** at each raw timestamp, the sum over inverters with a value, scaled by
+  (number of inverters / number with a value), when at least 90% of the inverters have a value;
+  otherwise missing. For 2107 (24 identical inverters, each peaking at 30.1 kW in 2024 and 2025)
+  that is at least 22 of 24; for 9068 (2 inverters) both. A down inverter scaled in this way
+  would move the ratio r by at most 1/22, under half the 10% band.
+- **Daily maxima** in the check use the cleaned 15-minute means (v0.2 cleaning, before the new
+  bound), outage days included, so a meter that reads near zero still counts against it.
+- **The 99.9th percentile** for the validity bound is over all non-missing 15-minute values of that
+  signal in the training years (night included). A day "exceeds the bound" if any of its
+  15-minute values does.
+- **Daytime intervals** for the fallback's coverage test are those with apparent solar zenith
+  below 85°, the daytime definition scored in v0.1 and v0.2.
