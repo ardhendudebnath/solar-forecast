@@ -93,3 +93,10 @@ def test_thin_months_are_reported_not_judged_and_a_gappy_fallback_fails():
     f = check_fallback(inv_gap, _zenith(inv.index), TZ, judged_months("2025-04"))
     assert [r["month"] for r in f["months"] if r["failed"]] == ["2025-01"]
     assert decide({"passes": False}, f) == "excluded"
+
+
+def test_series_carrying_the_loaders_attrs_are_accepted():
+    meter, inv = _plant_series(0.97)
+    meter.attrs["outage_days"] = pd.DatetimeIndex(["2024-01-02"])
+    inv.attrs["outage_days"] = pd.DatetimeIndex([])
+    assert check_meter(meter, inv, TZ, CAP, judged_months("2025-04"))["passes"]

@@ -51,7 +51,9 @@ def validity_bound(
 
 
 def daily_max(power: pd.Series, timezone: str) -> pd.Series:
-    return power.groupby(local_dates(power.index, timezone)).max()
+    out = power.groupby(local_dates(power.index, timezone)).max()
+    out.attrs = {}  # the loader's outage-day list differs per signal; it is not needed here
+    return out
 
 
 def monthly_ratios(
