@@ -60,6 +60,24 @@ daily peak is 0.52 times the inverter total (0.95–1.01 in 2017–2023); from A
 near zero on most days, with spikes up to 16,595 kW on 23 days. The inverters report normal output
 throughout. Details and the effect on the result are in `reports/results_v0.2.md`.
 
+## The 2025 files and inverters (v0.3)
+
+Published 2026-05-21 for plant 2107 (9068 has nothing after 2025-04-30). The "2025" files run
+from 2024-02-01 to 2025-12-31. Structure checked before the v0.3 pre-registration:
+
+- The meter file uses local time (`measured_on`) and matches the 2024 file exactly on the overlap.
+  The irradiance and environment files use **`utc_measured_on`, in UTC**; after conversion,
+  irradiance matches the 2024 file in every month. Ambient temperature differs from the 2024 file
+  from 2024-11-02 to 2024-11-30 (correlation 0.70, no time shift explains it); it feeds no model and
+  the earlier file is kept.
+- Inverter power (`2107_electrical_data*.csv`, 24 inverters, local time, 5-minute) matches across
+  files, has no data from 2023-11-08 to 2023-12-31, and in the first file spells one column
+  `inv_15_ac_power_iinv_149653`. One inverter is missing on most rows from August 2025, and only
+  18–19 of 24 report from 2025-09-23 to 2025-09-30.
+
+The v0.3 check against the inverters (`reports/datacheck_v0.3.md`) then found plant 2107's meter
+12–17% low in May–August 2025 and confirmed plant 9068's meter problem through March 2025.
+
 ## Download
 
 ```bash
@@ -79,3 +97,13 @@ for f in 9068_meter_data 9068_irradiance_data 9068_environment_data 9068_ac_powe
   curl -o data/raw/9068/${f}_20240101_20250430.csv --create-dirs \
     $B/9068_OEDI/data/${f}_20240101_20250430.csv; done
 ```
+
+For v0.3 (data check and 2025 test year), also:
+
+```bash
+for f in 2107_meter_15m_data_2025 2107_irradiance_15m_data_2025 2107_environment_15m_data_2025 \
+         2107_electrical_data 2107_electrical_data_2024 2107_electrical_data_2025; do
+  curl -o data/raw/2107/$f.csv --create-dirs $B/2107_OEDI/data/$f.csv; done
+```
+
+Plant 9068's inverters are in its `ac_power` files, already in the lists above.

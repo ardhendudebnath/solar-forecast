@@ -43,6 +43,29 @@ so the verdicts stand. The pre-test check of the 2024 files was structural only;
 meter with the inverters would have caught this. Full write-up:
 [`reports/results_v0.2.md`](reports/results_v0.2.md).
 
+## v0.3: check the data first, then test on 2025
+
+The third pre-registered experiment ([`reports/preregistration_v0.3.md`](reports/preregistration_v0.3.md))
+added what v0.2 lacked: before any forecast, each plant's meter is checked month by month against
+its own inverters, with a pre-registered fallback to the inverter total.
+
+- **The check caught two meters.** Plant 9068's meter failed, as expected. **Plant 2107's meter
+  failed too**: in May–August 2025 it reads 12–17% below its inverters. Its inverter total then
+  missed the coverage rule in September 2025, so plant 2107 was excluded by the pre-registered
+  rule ([`reports/datacheck_v0.3.md`](reports/datacheck_v0.3.md)).
+- **On plant 9068 (inverter total), all four criteria are met** on January–April 2025:
+
+| 1 hour, January–April 2025, plant 9068 | Result (95% interval) | Verdict |
+|---|---|---|
+| CRPS skill vs the strongest baseline (SP-Err) | +0.161 (+0.142 to +0.180) | **met** |
+| 90% interval coverage (target 0.85–0.95) | 0.918 | **met** |
+| Point model replication, RMSE skill vs smart persistence | +0.152 (+0.133 to +0.171) | **met** |
+| Median forecast, MAE skill vs smart persistence | +0.132 (+0.110 to +0.155) | **met** |
+
+These are one-plant verdicts on 120 winter and spring days, decided as such before any forecast;
+they say nothing about plant 2107 or summer. Full write-up:
+[`reports/results_v0.3.md`](reports/results_v0.3.md).
+
 ## How it was evaluated
 
 1. **Data checks first.** The raw DOE data needed real work: local timestamps with daylight
@@ -82,10 +105,14 @@ python scripts/run_v02.py --split test   # v0.2 (needs the 2024 files)
 ## Repository layout
 
 ```
-configs/plants.yaml        plant metadata and which raw columns to use
-src/solarcast/             data loading, clear-sky model, baselines, features, experiment
+configs/plants.yaml        plant metadata and which raw columns to use (v0.1, v0.2)
+configs/plants_v03.yaml    the same plus the 2025 files and each plant's inverters (v0.3)
+src/solarcast/             data loading, clear-sky model, baselines, features, experiment,
+                           probabilistic forecasts, the v0.3 data check
 scripts/run_experiment.py  v0.1: point forecasts, result table and verdict
 scripts/run_v02.py         v0.2: probabilistic forecasts, a verdict per criterion
+scripts/run_datacheck_v03.py  v0.3: meter vs inverters, the signal each plant uses
+scripts/run_v03.py         v0.3: the v0.2 experiment on 2025, plant 9068
 reports/                   pre-registration and results
 data/README.md             data source, download and what the checks found
 tests/                     unit tests, including leakage and selection checks

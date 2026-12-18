@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0 (2026-12-18)
+
+A third pre-registered experiment: an independent data check before the test, then v0.2's models
+and criteria on 2025 data.
+
+### Results
+
+- **Data check (before any forecast):** plant 9068's meter fails against its inverters in 14 of 15
+  judged months, so it is forecast on its inverter total for every split. Plant 2107's meter fails
+  in May–August 2025 (12–17% below its inverters, which hold steady) and its inverter total fails
+  the coverage rule in September 2025, so plant 2107 is excluded (`reports/datacheck_v0.3.md`).
+- **All four criteria are met on plant 9068**, judged on one plant as decided before any forecast:
+  at 1 hour on January–April 2025, CRPS skill +0.400 / +0.447 / +0.161 against PeEn / CH-PeEn /
+  SP-Err, 90% coverage 0.918, point RMSE skill +0.152 and median MAE skill +0.132 against smart
+  persistence, every 95% interval above zero (`reports/results_v0.3.md`).
+- **Amendments, both before any forecast:** (1) the data-check definitions, including an inverter
+  total that tolerates one missing 2107 inverter; (2) the one-plant verdicts.
+
+### Added
+
+- `solarcast.datacheck` and `scripts/run_datacheck_v03.py`: the meter-vs-inverter check, the
+  validity bound (1.1 x training 99.9th percentile) and the fallback rule.
+- `scripts/run_v03.py` and `configs/plants_v03.yaml` (2107's 2025 files, both plants' inverters).
+- Loader: files with `utc_measured_on` are read as UTC, columns are matched by sensor id when a
+  file spells them differently, per-inverter power is summed into a plant total, and outage days
+  can be kept. On the v0.2 configuration its output is identical to v0.2's.
+
 ## 0.2.0 (2026-10-23)
 
 A second pre-registered experiment: probabilistic forecasts and a replication, tested on 2024,
