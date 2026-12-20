@@ -125,4 +125,20 @@ result is reported as it comes out; there is no second plant to fall back on.
 
 ## Amendments
 
-None yet.
+**2026-12-20, after the data check and before any v0.4 model code or forecast: the test is not
+run.** The data check ([`datacheck_v0.4.md`](datacheck_v0.4.md)) failed the meter in
+February–July 2023, where it reads 11–43% above the inverter total, and the rule then chose the
+inverter total. A diagnostic outside the rule showed that in those months 9–18 of the 40 inverters
+report zero at bright middays while the meter's output per unit of sunlight is close to its
+August–October level. A meter cannot deliver more than its inverters, so one of the two signals is
+wrong in 6 of the 10 test months, and the data cannot say which. The fallback check (coverage and
+bound) cannot detect inverters that report zero.
+
+Decided before any forecast exists:
+
+- **The v0.4 test is not run.** A score against either signal in those months would rest on a
+  choice the data cannot justify, made after seeing the check. v0.4's result is the data check.
+- No v0.4 model code is written and no 9069 forecast is made, on validation or test data.
+- For future pre-registrations here, the fallback check also counts inverters reporting zero while
+  the plant produces, and a meter reading above its inverters beyond the band is treated as a
+  disagreement neither signal survives without independent evidence.
