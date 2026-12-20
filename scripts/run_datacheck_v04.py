@@ -47,7 +47,7 @@ def main() -> None:
     result = {"meter": m, "fallback": f, "signal": decide(m, f)}
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps({"9069": result}, indent=2))
-    print(render("9069", result))
+    print(render("9069", result, "v0.4"))
     print(f"r_ref months: {REF_MONTHS[0]} to {REF_MONTHS[1]} (meter 2).")
 
 

@@ -32,7 +32,7 @@ def run_plant(plant) -> dict:
     return {"meter": m, "fallback": f, "signal": decide(m, f)}
 
 
-def render(pid: str, result: dict) -> str:
+def render(pid: str, result: dict, version: str = "v0.3") -> str:
     m, f = result["meter"], result["fallback"]
     lines = [
         f"### Plant {pid}",
@@ -61,7 +61,7 @@ def render(pid: str, result: dict) -> str:
         "",
         f"Meter: **{'passes' if m['passes'] else 'fails'}**. "
         f"Inverter total: **{'passes' if f['passes'] else 'fails'}**. "
-        f"Power signal used in v0.3: **{result['signal']}**.",
+        f"Power signal used in {version}: **{result['signal']}**.",
         "",
     ]
     return "\n".join(lines)
