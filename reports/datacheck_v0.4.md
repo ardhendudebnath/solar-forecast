@@ -89,8 +89,8 @@ POA of 800 W/m² or more), in thousands:
 **Reading it.**
 
 - **Through 2022, real outages.** Meter and inverters fall together (ratio steady at 0.97) as
-  inverters go to zero, so the plant really produced about 20–30% less per unit of sunlight than
-  in training. Both signals agree that it did.
+  inverters go to zero, so from June 2022 the plant really produced about 10–22% less per unit
+  of sunlight than in the same months of 2021. Both signals agree that it did.
 - **February–July 2023, a disagreement the data cannot settle.** The inverter total stays low,
   tracking the number of inverters at zero, while the meter's output per unit of sunlight returns
   to about the level of August–October. Either some inverters report zero while still producing
