@@ -136,6 +136,19 @@ def _read_files(raw_dir: Path, file: str | list[str], column: str, timezone: str
     )
 
 
+def _read_successive(raw_dir: Path, spec: dict, timezone: str) -> pd.Series:
+    """One signal from ``column``, or from ``columns`` recorded one after another.
+
+    With ``columns`` (e.g. a meter replaced by another, plant 9069), each timestamp takes the
+    first listed column that has a reading there; the columns are expected not to overlap.
+    """
+    columns = spec.get("columns") or [spec["column"]]
+    out = _read_files(raw_dir, spec["file"], columns[0], timezone)
+    for column in columns[1:]:
+        out = out.combine_first(_read_files(raw_dir, spec["file"], column, timezone))
+    return out
+
+
 def inverter_total(values: pd.DataFrame, min_share: float = INVERTER_MIN_SHARE) -> pd.Series:
     """Plant AC power from per-inverter readings at each raw timestamp.
 
@@ -186,7 +199,7 @@ def load_plant(
         power = _read_inverters(raw_dir, spec["inverters"], plant.timezone)
     else:
         sig = spec[power_signal]
-        power = _read_files(raw_dir, sig["file"], sig["column"], plant.timezone)
+        power = _read_successive(raw_dir, sig, plant.timezone)
     out["power_kw"] = clean_power(power, plant.capacity_kw_dc)
     columns = spec["poa"].get("columns") or [spec["poa"]["column"]]
     sensors = [

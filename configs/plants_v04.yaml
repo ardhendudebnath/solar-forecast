@@ -1,0 +1,88 @@
+# v0.4 configuration (reports/preregistration_v0.4.md): plant 9069, the prize's humid subtropical
+# plant. Raw files go in data/raw/9069/ (see data/README.md). Timestamps are local clock time with
+# daylight saving (checked against irradiance at zero lag in 2016, 2017 and 2021).
+
+plants:
+  "9069":
+    name: Simon Solar Farm
+    location: Social Circle, GA
+    timezone: America/New_York
+    latitude: 33.6762
+    longitude: -83.676
+    elevation_m: 330.1
+    capacity_kw_dc: 38687.0
+    tracking: false
+    tilt: 20.0
+    azimuth: 180.0
+    files:
+      power:
+        # Two revenue meters, one after the other: meter 1 2016-02 to 2019-04, meter 2 from 2020-03.
+        file: 9069_meter_data.csv
+        columns:
+          - meter_1_ac_power_(kw)_meter_151040
+          - meter_2_ac_power_(kw)_meter_151053
+      inverters:
+        # 40 inverters of 825 kW AC.
+        file: 9069_electrical_ac.csv
+        columns:
+          - inverter_01_ac_power_(kw)_inv_150953
+          - inverter_02_ac_power_(kw)_inv_150954
+          - inverter_03_ac_power_(kw)_inv_150955
+          - inverter_04_ac_power_(kw)_inv_150956
+          - inverter_05_ac_power_(kw)_inv_150957
+          - inverter_06_ac_power_(kw)_inv_150958
+          - inverter_07_ac_power_(kw)_inv_150959
+          - inverter_08_ac_power_(kw)_inv_150960
+          - inverter_09_ac_power_(kw)_inv_150961
+          - inverter_10_ac_power_(kw)_inv_150962
+          - inverter_11_ac_power_(kw)_inv_150963
+          - inverter_12_ac_power_(kw)_inv_150964
+          - inverter_13_ac_power_(kw)_inv_150965
+          - inverter_14_ac_power_(kw)_inv_150966
+          - inverter_15_ac_power_(kw)_inv_150967
+          - inverter_16_ac_power_(kw)_inv_150968
+          - inverter_17_ac_power_(kw)_inv_150969
+          - inverter_18_ac_power_(kw)_inv_150970
+          - inverter_19_ac_power_(kw)_inv_150971
+          - inverter_20_ac_power_(kw)_inv_150972
+          - inverter_21_ac_power_(kw)_inv_150973
+          - inverter_22_ac_power_(kw)_inv_150974
+          - inverter_23_ac_power_(kw)_inv_150975
+          - inverter_24_ac_power_(kw)_inv_150976
+          - inverter_25_ac_power_(kw)_inv_150977
+          - inverter_26_ac_power_(kw)_inv_150978
+          - inverter_27_ac_power_(kw)_inv_150979
+          - inverter_28_ac_power_(kw)_inv_150980
+          - inverter_29_ac_power_(kw)_inv_150981
+          - inverter_30_ac_power_(kw)_inv_150982
+          - inverter_31_ac_power_(kw)_inv_150983
+          - inverter_32_ac_power_(kw)_inv_150984
+          - inverter_33_ac_power_(kw)_inv_150985
+          - inverter_34_ac_power_(kw)_inv_150986
+          - inverter_35_ac_power_(kw)_inv_150987
+          - inverter_36_ac_power_(kw)_inv_150988
+          - inverter_37_ac_power_(kw)_inv_150989
+          - inverter_38_ac_power_(kw)_inv_150990
+          - inverter_39_ac_power_(kw)_inv_150991
+          - inverter_40_ac_power_(kw)_inv_150992
+      poa:
+        # 3 pyranometers and 10 reference cells; poa is the mean of the live ones.
+        file: 9069_irradiance_data.csv
+        columns:
+          - reference_cell_01_poa_irradiance_(w/m2)_o_150232
+          - pyranometer_(class_a)_02a_poa_irradiance_(w/m2)_o_150233
+          - pyranometer_(class_a)_02b_poa_irradiance_(w/m2)_o_150234
+          - reference_cell_03_poa_irradiance_(w/m2)_o_150235
+          - reference_cell_05_poa_irradiance_(w/m2)_o_150236
+          - reference_cell_13_poa_irradiance_(w/m2)_o_150237
+          - reference_cell_02_poa_irradiance_(w/m2)_o_150238
+          - reference_cell_04_poa_irradiance_(w/m2)_o_150239
+          - reference_cell_06_poa_irradiance_(w/m2)_o_150240
+          - reference_cell_08_poa_irradiance_(w/m2)_o_150241
+          - pyranometer_(class_a)_08_poa_irradiance_(w/m2)_o_150242
+          - reference_cell_09_poa_irradiance_(w/m2)_o_150243
+          - reference_cell_10_poa_irradiance_(w/m2)_o_150244
+      ambient:
+        file: 9069_environment_data.csv
+        column: weather_station_01_ambient_temperature_(sensor_1)_(c)_o_150245
+        unit: degC

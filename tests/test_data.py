@@ -212,3 +212,23 @@ def test_outage_days_can_be_kept_for_the_data_check(raw_dir):
     kept = load_plant(p, raw_dir, blank_outages=False)
     assert len(kept.attrs["outage_days"]) == 1
     assert kept["power_kw"].notna().all() and kept["power_kw"]["2021-06-02 12:00":].max() == 0.0
+
+
+def test_a_replaced_meter_is_read_as_one_series(raw_dir):
+    # Meter "m1" reports on day 1 only, its replacement "m2" on day 2 only.
+    power = pd.read_csv(raw_dir / "1" / "power.csv")
+    day1 = power["measured_on"] < "2021-06-02"
+    pd.DataFrame(
+        {
+            "measured_on": power["measured_on"],
+            "m1": power["p"].where(day1),
+            "m2": power["p"].where(~day1),
+        }
+    ).to_csv(raw_dir / "1" / "meters.csv", index=False)
+    spec = dict(
+        poa={"file": "poa.csv", "columns": ["a"]},
+        ambient={"file": "amb.csv", "column": "t", "unit": "degF"},
+    )
+    one = load_plant(plant(power={"file": "power.csv", "column": "p"}, **spec), raw_dir)
+    two = load_plant(plant(power={"file": "meters.csv", "columns": ["m1", "m2"]}, **spec), raw_dir)
+    pd.testing.assert_series_equal(one["power_kw"], two["power_kw"])

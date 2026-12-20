@@ -78,6 +78,17 @@ from 2024-02-01 to 2025-12-31. Structure checked before the v0.3 pre-registratio
 The v0.3 check against the inverters (`reports/datacheck_v0.3.md`) then found plant 2107's meter
 12–17% low in May–August 2025 and confirmed plant 9068's meter problem through March 2025.
 
+## Plant 9069 (v0.4)
+
+Simon Solar Farm, Social Circle, Georgia: 38,687 kW DC, 40 inverters of 825 kW, fixed tilt 20°.
+Files `9069_meter_data.csv`, `9069_irradiance_data.csv`, `9069_environment_data.csv` and
+`9069_electrical_ac.csv` (1.8 GB), 5-minute, local time with daylight saving (matched to irradiance
+at zero lag in 2016, 2017 and 2021). Two revenue meters reported one after the other: meter 1 to
+April 2019, meter 2 from March 2020. From 2021 the meter file has rows for the non-existent 02:xx
+slots on spring-forward days (night zeros, dropped). The v0.4 data check then found the meter
+8–40% above the inverters in February–July 2023 and up to 18 of 40 inverters reporting zero from
+mid-2022 (`reports/datacheck_v0.4.md`).
+
 ## Download
 
 ```bash
@@ -107,3 +118,10 @@ for f in 2107_meter_15m_data_2025 2107_irradiance_15m_data_2025 2107_environment
 ```
 
 Plant 9068's inverters are in its `ac_power` files, already in the lists above.
+
+For v0.4 (plant 9069), also:
+
+```bash
+for f in 9069_meter_data 9069_irradiance_data 9069_environment_data 9069_electrical_ac; do
+  curl -o data/raw/9069/$f.csv --create-dirs $B/9069_OEDI/data/$f.csv; done
+```

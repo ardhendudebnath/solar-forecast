@@ -1,3 +1,3 @@
 """Short-term solar PV power forecasting on real plant data."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

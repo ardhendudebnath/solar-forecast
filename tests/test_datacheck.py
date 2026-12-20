@@ -112,3 +112,28 @@ def test_apply_bound_blanks_only_values_above_the_training_bound():
     assert n == 1 and out["power_kw"].max() <= bound
     assert out["power_kw"].notna().sum() == frame["power_kw"].notna().sum() - 1
     assert "outage_days" in out.attrs
+
+
+def test_years_and_reference_window_can_be_set():
+    # A meter that reads 0.80 of the inverters until 2020-02, then 0.97 (a new meter).
+    inv = _series("2018-01-01", "2023-11-01", 800.0)
+    meter = inv * 0.97
+    meter[:"2020-03-01"] = inv[:"2020-03-01"] * 0.80
+    months = judged_months("2023-10", validation_year=2022)
+    assert str(months[0]) == "2022-01" and str(months[-1]) == "2023-10"
+    all_train = check_meter(meter, inv, TZ, CAP, months, train_last=2021, validation_year=2022)
+    ref = check_meter(
+        meter,
+        inv,
+        TZ,
+        CAP,
+        months,
+        train_last=2021,
+        validation_year=2022,
+        ref_months=("2020-03", "2021-12"),
+    )
+    assert ref["r_ref"] == 0.97 and ref["passes"]
+    assert all_train["r_ref"] < 0.97  # the old meter's months pull the reference down
+    assert {r["split"] for r in ref["months"]} == {"validation", "test"}
+    f = check_fallback(inv, _zenith(inv.index), TZ, months, train_last=2021, validation_year=2022)
+    assert f["passes"] and f["months"][-1]["split"] == "test"
