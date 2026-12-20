@@ -10,10 +10,10 @@ model code was written and before any forecast was made.*
 |---|---|---|---|
 | 9069 Social Circle | **fails**: Feb–Jul 2023, r / r_ref 1.107–1.431 | passes all 22 months | inverter total |
 
-The meter matches the inverters to within 1% in every month of 2022 (r / r_ref 0.992–1.000) and
-within 2.5% in December 2022 and January 2023. From February 2023 it reads **more** than the
-inverters: 43% more in February, 28–36% in March–April, 11–24% in May–July, then about 6% from
-August to October (inside the band).
+The meter keeps its usual ratio to the inverters (about 0.97, after losses) to within 1% in every
+month to November 2022 (r / r_ref 0.992–1.000) and within 2.5% in December 2022 and January 2023. From February 2023 the meter reads **more** than
+the inverters: 40% more in February (r / r_ref 1.431), 25–32% in March–April, 8–21% in May–July,
+then about 4% from August to October (r / r_ref 1.06, inside the band).
 
 ## Tables
 

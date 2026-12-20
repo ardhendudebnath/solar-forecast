@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0 (2026-12-20)
+
+A fourth pre-registered experiment, on a cloudier climate, stopped by its data check before any
+forecast.
+
+### Results
+
+- **Not run.** Plant 9069 (Social Circle, Georgia) fails the meter check in February–July 2023,
+  reading 8–40% above its inverters, while 8–18 of its 40 inverters report zero at midday. One
+  signal is wrong in 6 of 10 test months and the data cannot say which, so a dated amendment, made
+  before any forecast, stopped the test (`reports/datacheck_v0.4.md`, `reports/results_v0.4.md`).
+- **Protocol gap:** inverters reporting zero pass v0.3's fallback check. Future checks count them.
+
+### Added
+
+- `configs/plants_v04.yaml` and `scripts/run_datacheck_v04.py`.
+- Loader: a meter replaced by another (columns listed in order, never overlapping) reads as one
+  series. The data check takes its years and a reference window as parameters (v0.3's defaults
+  unchanged).
+
 ## 0.3.0 (2026-12-18)
 
 A third pre-registered experiment: an independent data check before the test, then v0.2's models

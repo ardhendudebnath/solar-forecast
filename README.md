@@ -66,6 +66,17 @@ These are one-plant verdicts on 120 winter and spring days, decided as such befo
 they say nothing about plant 2107 or summer. Full write-up:
 [`reports/results_v0.3.md`](reports/results_v0.3.md).
 
+## v0.4: a generalisation test the data stopped
+
+The fourth pre-registered experiment ([`reports/preregistration_v0.4.md`](reports/preregistration_v0.4.md))
+was to test the method on a cloudier climate: plant 9069, 38.7 MW in Georgia. **The data check
+stopped it before any forecast.** The meter reads 8–40% *above* the inverters in six of the ten
+test months, while up to 18 of the 40 inverters report zero at midday, so one signal is wrong and
+the data cannot say which. The test was not run, by a dated amendment made before any forecast;
+generalisation remains untested. The check also exposed a gap: inverters reporting zero pass the
+fallback check, which future pre-registrations will test
+([`reports/results_v0.4.md`](reports/results_v0.4.md)).
+
 ## How it was evaluated
 
 1. **Data checks first.** The raw DOE data needed real work: local timestamps with daylight
@@ -113,6 +124,7 @@ scripts/run_experiment.py  v0.1: point forecasts, result table and verdict
 scripts/run_v02.py         v0.2: probabilistic forecasts, a verdict per criterion
 scripts/run_datacheck_v03.py  v0.3: meter vs inverters, the signal each plant uses
 scripts/run_v03.py         v0.3: the v0.2 experiment on 2025, plant 9068
+scripts/run_datacheck_v04.py  v0.4: the data check on plant 9069 (configs/plants_v04.yaml)
 reports/                   pre-registration and results
 data/README.md             data source, download and what the checks found
 tests/                     unit tests, including leakage and selection checks

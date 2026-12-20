@@ -127,7 +127,7 @@ result is reported as it comes out; there is no second plant to fall back on.
 
 **2026-12-20, after the data check and before any v0.4 model code or forecast: the test is not
 run.** The data check ([`datacheck_v0.4.md`](datacheck_v0.4.md)) failed the meter in
-February–July 2023, where it reads 11–43% above the inverter total, and the rule then chose the
+February–July 2023, where it reads 8–40% above the inverter total (r / r_ref 1.11–1.43), and the rule then chose the
 inverter total. A diagnostic outside the rule showed that in those months 9–18 of the 40 inverters
 report zero at bright middays while the meter's output per unit of sunlight is close to its
 August–October level. A meter cannot deliver more than its inverters, so one of the two signals is
