@@ -50,12 +50,14 @@ def validity_bound(
     return float(BOUND_FACTOR * train.quantile(BOUND_QUANTILE))
 
 
-def apply_bound(frame: pd.DataFrame, timezone: str) -> tuple[pd.DataFrame, float, int]:
+def apply_bound(
+    frame: pd.DataFrame, timezone: str, last_train_year: int = TRAIN_LAST_YEAR
+) -> tuple[pd.DataFrame, float, int]:
     """Blank 15-minute power above the validity bound (v0.3's replacement for 1.5 x capacity).
 
     Returns the frame (attrs kept), the bound in kW and how many values it blanked.
     """
-    bound = validity_bound(frame["power_kw"], timezone)
+    bound = validity_bound(frame["power_kw"], timezone, last_train_year)
     over = frame["power_kw"] > bound
     out = frame.copy()
     out.loc[over, "power_kw"] = float("nan")
@@ -98,15 +100,17 @@ def daytime_coverage(power: pd.Series, zenith: pd.Series, timezone: str) -> pd.S
     return has.groupby(local_months(has.index, timezone)).mean()
 
 
-def judged_months(test_last: str) -> pd.PeriodIndex:
+def judged_months(test_last: str, validation_year: int = VALIDATION_YEAR) -> pd.PeriodIndex:
     """Validation and test months: the validation year, then the test year up to ``test_last``."""
-    return pd.period_range(f"{VALIDATION_YEAR}-01", test_last, freq="M")
+    return pd.period_range(f"{validation_year}-01", test_last, freq="M")
 
 
-def split_of(month: pd.Period) -> str:
-    if month.year <= TRAIN_LAST_YEAR:
+def split_of(
+    month: pd.Period, train_last: int = TRAIN_LAST_YEAR, validation_year: int = VALIDATION_YEAR
+) -> str:
+    if month.year <= train_last:
         return "train"
-    return "validation" if month.year == VALIDATION_YEAR else "test"
+    return "validation" if month.year == validation_year else "test"
 
 
 def check_meter(
@@ -115,12 +119,23 @@ def check_meter(
     timezone: str,
     capacity_kw: float,
     months: pd.PeriodIndex,
+    train_last: int = TRAIN_LAST_YEAR,
+    validation_year: int = VALIDATION_YEAR,
+    ref_months: tuple[str, str] | None = None,
 ) -> dict:
-    """The meter's check: per-month table, reference ratio and the plant's verdict."""
+    """The meter's check: per-month table, reference ratio and the plant's verdict.
+
+    ``ref_months`` (first, last), inside the training years, limits the months r_ref is taken
+    from (v0.4: the meter in service in the judged months); by default all training months.
+    """
     ratios = monthly_ratios(meter, inverters, timezone, capacity_kw)
-    train = ratios[(ratios.index.year <= TRAIN_LAST_YEAR) & (ratios["comparable_days"] >= MIN_DAYS)]
+    in_ref = ratios.index.year <= train_last
+    if ref_months is not None:
+        first, last = (pd.Period(m, freq="M") for m in ref_months)
+        in_ref &= (ratios.index >= first) & (ratios.index <= last)
+    train = ratios[in_ref & (ratios["comparable_days"] >= MIN_DAYS)]
     r_ref = float(train["r"].median())
-    bound = validity_bound(meter, timezone)
+    bound = validity_bound(meter, timezone, train_last)
     over = exceed_days(meter, bound, timezone)
     rows = []
     for m in months:
@@ -137,7 +152,7 @@ def check_meter(
         rows.append(
             {
                 "month": str(m),
-                "split": split_of(m),
+                "split": split_of(m, train_last, validation_year),
                 "comparable_days": n,
                 "r": None if np.isnan(r) else round(float(r), 4),
                 "r_over_ref": None if np.isnan(rel) else round(rel, 4),
@@ -157,10 +172,15 @@ def check_meter(
 
 
 def check_fallback(
-    inverters: pd.Series, zenith: pd.Series, timezone: str, months: pd.PeriodIndex
+    inverters: pd.Series,
+    zenith: pd.Series,
+    timezone: str,
+    months: pd.PeriodIndex,
+    train_last: int = TRAIN_LAST_YEAR,
+    validation_year: int = VALIDATION_YEAR,
 ) -> dict:
     """The inverter total's own check: daytime coverage and bound, per validation/test month."""
-    bound = validity_bound(inverters, timezone)
+    bound = validity_bound(inverters, timezone, train_last)
     over = exceed_days(inverters, bound, timezone)
     cover = daytime_coverage(inverters, zenith, timezone)
     rows = []
@@ -175,7 +195,7 @@ def check_fallback(
         rows.append(
             {
                 "month": str(m),
-                "split": split_of(m),
+                "split": split_of(m, train_last, validation_year),
                 "daytime_coverage": round(c, 4),
                 "exceed_days": exceed,
                 "failed": bool(reasons),
